@@ -1,0 +1,1487 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ayşe'nin Gelişim Atölyesi - 6 Aşamalı Terapi Materyali</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Disgrafi Dostu Tipografi ve Renk Paleti */
+        body {
+            font-family: 'Comic Sans MS', 'Trebuchet MS', 'Arial', sans-serif;
+            background-color: #FDFBF7;
+            color: #1E293B;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* 2. Sınıf Defter Çizgileri (Üst, Kesikli Orta, Kırmızı Taban, Alt) */
+        .notebook-guide {
+            background-color: #FFFFFF;
+            background-image: 
+                linear-gradient(to bottom, transparent 19%, #94A3B8 20%, transparent 21%),
+                linear-gradient(to right, #94A3B8 50%, transparent 50%),
+                linear-gradient(to bottom, transparent 74%, #EF4444 75%, transparent 76%),
+                linear-gradient(to bottom, transparent 94%, #CBD5E1 95%, transparent 96%);
+            background-size: 100% 100%, 16px 2px, 100% 100%, 100% 100%;
+            background-position: 0 0, 0 47%, 0 0, 0 0;
+            background-repeat: repeat-y, repeat-x, repeat-y, repeat-y;
+        }
+
+        .writing-canvas-bg {
+            background-color: #FFFFFF;
+            background-image: 
+                linear-gradient(to bottom, transparent 21%, #CBD5E1 22%, transparent 23%),
+                linear-gradient(to right, #94A3B8 55%, transparent 55%),
+                linear-gradient(to bottom, transparent 74%, #EF4444 75%, transparent 76%),
+                linear-gradient(to bottom, transparent 95%, #E2E8F0 96%, transparent 97%);
+            background-size: 100% 100%, 18px 2px, 100% 100%, 100% 100%;
+            background-position: 0 0, 0 48%, 0 0, 0 0;
+            background-repeat: no-repeat, repeat-x, no-repeat, no-repeat;
+        }
+
+        /* Animasyonlar */
+        @keyframes popBounce {
+            0% { transform: scale(0.8); opacity: 0; }
+            65% { transform: scale(1.06); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes speakerPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+            50% { box-shadow: 0 0 0 12px rgba(13, 148, 136, 0); }
+        }
+        .btn-pulse {
+            animation: speakerPulse 2.2s infinite;
+        }
+
+        /* Kelime Arası Kesme / Boşluk Bırakma Alanları */
+        .char-gap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 48px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            margin: 0 1px;
+        }
+        .char-gap:hover {
+            background-color: #FEF3C7;
+            width: 24px;
+        }
+        .char-gap.active-space {
+            width: 34px;
+            background-color: #D1FAE5;
+            border: 2px dashed #059669;
+            margin: 0 4px;
+        }
+
+        /* Konfeti Katmanı */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Özel Kaydırma Çubuğu */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-2 sm:p-5">
+
+    <!-- Konfeti ve Yıldız Yağmuru Tuvali -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Üst Panel: Başlık, Yıldız Sayacı ve 6 Aşamalı Sekme Navigasyonu -->
+    <header class="w-full max-w-4xl bg-white rounded-3xl shadow-md border-2 border-teal-200 p-4 sm:p-5 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center text-2xl sm:text-3xl font-bold shadow">
+                    🌟
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">Ayşe'nin Kelime ve Cümle Atölyesi</h1>
+                    <p id="module-desc" class="text-xs sm:text-sm font-bold text-slate-500">Modül 1: Boşluğa Harf Koyma (Ses-Harf Dedektifi)</p>
+                </div>
+            </div>
+
+            <!-- Yıldız Puanı ve Ses Aç/Kapat -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="sound-toggle-btn" onclick="toggleSoundEffects()" title="Ses Efektleri" class="p-2.5 sm:p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl transition">
+                    🔔
+                </button>
+                <div class="flex items-center gap-2 bg-amber-50 border-2 border-amber-300 px-4 py-2 rounded-2xl shadow-sm">
+                    <span class="text-2xl">⭐</span>
+                    <span id="star-counter" class="text-xl sm:text-2xl font-bold text-amber-700">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6 Aşamalı Sekme Menüsü -->
+        <nav aria-label="Etkinlik Aşamaları" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="switchModule(1)" id="tab-1" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                1. Harf Koyma
+            </button>
+            <button onclick="switchModule(2)" id="tab-2" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                2. Hece Birleştir
+            </button>
+            <button onclick="switchModule(3)" id="tab-3" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                3. Ekleri Kurtar
+            </button>
+            <button onclick="switchModule(4)" id="tab-4" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                4. Boşluk Bırak
+            </button>
+            <button onclick="switchModule(5)" id="tab-5" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                5. Cümle Kurma
+            </button>
+            <button onclick="switchModule(6)" id="tab-6" class="tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 transition text-center">
+                6. Satıra Yazma
+            </button>
+        </nav>
+    </header>
+
+    <!-- Ana Etkileşim Kartı -->
+    <main id="stage-container" class="w-full max-w-4xl bg-white rounded-3xl shadow-lg border-4 border-teal-300 p-4 sm:p-8 flex-grow flex flex-col justify-between">
+        <!-- İçerik Dinamik Yüklenir -->
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="w-full max-w-4xl text-center text-xs sm:text-sm text-slate-500 mt-4 font-bold">
+        💡 İpucu: İstediğin zaman yukarıdaki sekmelerden aşamalar arasında geçiş yapabilirsin!
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. SES EFEKTLERİ (WEB AUDIO API) & KONFETİ YILDIZ YAĞMURU
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSoundEffects() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle-btn').innerText = soundEnabled ? '🔔' : '🔕';
+        }
+
+        // Neşeli Başarı Melodisi (Ding-Dong / Fanfare)
+        function playSuccessChime(isBigFanfare = false) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const notes = isBigFanfare 
+                    ? [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50] // C5 E5 G5 C6 G5 C6
+                    : [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.11);
+                    osc.stop(now + idx * 0.11 + 0.38);
+                });
+            } catch (e) {
+                console.warn("Ses çalınamadı:", e);
+            }
+        }
+
+        // Nazik Uyarı / Tekrar Dene Sesi
+        function playGentleTryAgain() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const notes = [392.00, 349.23]; // G4 -> F4 yumuşak iniş
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.14, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.28);
+                });
+            } catch (e) {}
+        }
+
+        // Türkçe Sesli Okuma (Web Speech API)
+        function speakTurkish(text, rate = 0.85) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'tr-TR';
+            utter.rate = rate;
+            utter.pitch = 1.08;
+            window.speechSynthesis.speak(utter);
+        }
+
+        // Konfeti ve Yıldız Yağmuru Animasyonu
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let particles = [];
+        let confettiAnimId = null;
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function launchConfetti(count = 65) {
+            const colors = ['#F59E0B', '#10B981', '#0EA5E9', '#EC4899', '#8B5CF6', '#F97316'];
+            const shapes = ['circle', 'rect', 'star'];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: window.innerWidth * (0.2 + Math.random() * 0.6),
+                    y: window.innerHeight * 0.35,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 12 - 4,
+                    size: Math.random() * 9 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    shape: shapes[Math.floor(Math.random() * shapes.length)],
+                    rotation: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.2,
+                    life: 1.0
+                });
+            }
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function drawStarShape(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.38; // yerçekimi
+                p.rotation += p.vRot;
+                p.life -= 0.013;
+
+                cCtx.save();
+                cCtx.globalAlpha = Math.max(0, p.life);
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate(p.rotation);
+                cCtx.fillStyle = p.color;
+
+                if (p.shape === 'circle') {
+                    cCtx.beginPath();
+                    cCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+                    cCtx.fill();
+                } else if (p.shape === 'rect') {
+                    cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                } else {
+                    drawStarShape(cCtx, 0, 0, 5, p.size * 0.75, p.size * 0.35);
+                }
+                cCtx.restore();
+
+                if (p.life <= 0) particles.splice(idx, 1);
+            });
+
+            if (particles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+            }
+        }
+
+        /* ==========================================================================
+           2. MOTİVE EDİCİ DÖNÜT KARTLARI VE YILDIZ SİSTEMİ
+           ========================================================================== */
+        const praiseMessages = [
+            "Harikasın Ayşe! Gözlerinden hiçbir harf kaçmıyor! 🌟",
+            "Süper bir dedektif gibi çözdün! Çok gurur verici! 🔍✨",
+            "Kelimelerin ustası oldun Ayşe! Muhteşem gidiyorsun! 🏆",
+            "Aferin sana! Sesleri ve harfleri harika birleştirdin! 🎉",
+            "Mükemmel bir iş çıkardın! Yazıların çok düzenli oluyor! 🌈",
+            "Bravo Ayşe! Dikkatli dinlemen ve özenin harika! 💖"
+        ];
+
+        function getRandomPraise() {
+            return praiseMessages[Math.floor(Math.random() * praiseMessages.length)];
+        }
+
+        function celebrateSuccess(customDetail, bonusStars = 1, isStageEnd = false) {
+            appState.stars += bonusStars;
+            const starEl = document.getElementById('star-counter');
+            starEl.innerText = appState.stars;
+            starEl.parentElement.classList.add('animate-pop');
+            setTimeout(() => starEl.parentElement.classList.remove('animate-pop'), 450);
+
+            playSuccessChime(isStageEnd);
+            launchConfetti(isStageEnd ? 110 : 60);
+
+            const praise = getRandomPraise();
+            const fbBox = document.getElementById('feedback-card');
+            if (fbBox) {
+                fbBox.innerHTML = `
+                    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border-4 border-emerald-400 rounded-3xl p-4 sm:p-5 text-center shadow-md animate-pop">
+                        <div class="text-2xl sm:text-3xl mb-1">🎉 ⭐ 🎉</div>
+                        <div class="text-lg sm:text-xl font-bold text-emerald-800">${praise}</div>
+                        ${customDetail ? `<div class="text-sm sm:text-base font-bold text-teal-700 mt-1">${customDetail}</div>` : ''}
+                    </div>
+                `;
+            }
+        }
+
+        function showEncouragingHint(hintText) {
+            playGentleTryAgain();
+            const fbBox = document.getElementById('feedback-card');
+            if (fbBox) {
+                fbBox.innerHTML = `
+                    <div class="bg-amber-50 border-3 border-amber-400 rounded-2xl p-3.5 sm:p-4 text-center animate-pop">
+                        <div class="text-base sm:text-lg font-bold text-amber-900">💡 ${hintText}</div>
+                    </div>
+                `;
+            }
+        }
+
+        /* ==========================================================================
+           3. MODÜL VERİLERİ (AYŞE'NİN KLİNİK HEDEFLERİNE ÖZEL)
+           ========================================================================== */
+        const appState = {
+            module: 1,
+            qIndex: 0,
+            stars: 0,
+            stageCompletedView: false,
+            // Modül 1 durumları
+            m1Filled: [],
+            m1Solved: false,
+            // Modül 2 durumları
+            m2Selected: [],
+            m2Solved: false,
+            // Modül 3 durumları
+            m3Solved: false,
+            // Modül 4 durumları
+            m4Slices: new Set(),
+            m4Solved: false,
+            // Modül 5 durumları
+            m5SelectedWords: [],
+            m5PeriodAdded: false,
+            m5Solved: false,
+            // Modül 6 durumları
+            m6PenWidth: 5,
+            m6PenColor: '#1E3A8A',
+            m6IsEraser: false
+        };
+
+        // MODÜL 1: Boşluğa Harf Koyma (b/d ve p/b Ses-Harf Dedektifi)
+        const module1Items = [
+            {
+                parts: ["", "a", "a"], // _a_a -> baba
+                missing: ["b", "b"],
+                choices: ["b", "d", "p"],
+                word: "baba",
+                emoji: "👨",
+                clue: "Ailemizdeki erkek ebeveyn (İki boşluğa da aynı harf geliyor!)"
+            },
+            {
+                parts: ["", "al"], // _al -> dal
+                missing: ["d"],
+                choices: ["b", "d", "p"],
+                word: "dal",
+                emoji: "🌿",
+                clue: "Ağacın yapraklarının uzandığı kolu"
+            },
+            {
+                parts: ["", "ar", "ak"], // _ar_ak -> bardak
+                missing: ["b", "d"],
+                choices: ["b", "d", "p"],
+                word: "bardak",
+                emoji: "🥛",
+                clue: "İçine su veya süt koyup içtiğimiz eşya"
+            },
+            {
+                parts: ["", "e", "ek"], // _e_ek -> bebek
+                missing: ["b", "b"],
+                choices: ["b", "d", "p"],
+                word: "bebek",
+                emoji: "👶",
+                clue: "Henüz yürüyemeyen minik çocuk"
+            },
+            {
+                parts: ["", "a", "a", "ya"], // _a_a_ya -> papatya
+                missing: ["p", "p", "t"],
+                choices: ["p", "b", "t"],
+                word: "papatya",
+                emoji: "🌼",
+                clue: "Beyaz yapraklı, sarı ortalı bahar çiçeği"
+            },
+            {
+                parts: ["", "olap"], // _olap -> dolap
+                missing: ["d"],
+                choices: ["b", "d", "p"],
+                word: "dolap",
+                emoji: "🚪",
+                clue: "Elbiselerimizi ve kitaplarımızı koyduğumuz yer"
+            }
+        ];
+
+        // MODÜL 2: Hece Birleştirme Atölyesi (2 ve 3 Heceli Sözcükler)
+        const module2Items = [
+            { word: "ma-sa", clean: "masa", syllables: ["ma", "sa"], scrambled: ["sa", "ma"], emoji: "🪑" },
+            { word: "ke-le-bek", clean: "kelebek", syllables: ["ke", "le", "bek"], scrambled: ["bek", "ke", "le"], emoji: "🦋" },
+            { word: "o-to-büs", clean: "otobüs", syllables: ["o", "to", "büs"], scrambled: ["to", "büs", "o"], emoji: "🚌" },
+            { word: "pen-ce-re", clean: "pencere", syllables: ["pen", "ce", "re"], scrambled: ["re", "pen", "ce"], emoji: "🪟" },
+            { word: "ar-ka-daş", clean: "arkadaş", syllables: ["ar", "ka", "daş"], scrambled: ["daş", "ar", "ka"], emoji: "👫" },
+            { word: "ki-tap-lık", clean: "kitaplık", syllables: ["ki", "tap", "lık"], scrambled: ["lık", "tap", "ki"], emoji: "📚" },
+            { word: "ka-lem-lik", clean: "kalemlik", syllables: ["ka", "lem", "lik"], scrambled: ["lik", "ka", "lem"], emoji: "✏️" },
+            { word: "te-le-fon", clean: "telefon", syllables: ["te", "le", "fon"], scrambled: ["fon", "te", "le"], emoji: "📱" },
+            { word: "şem-si-ye", clean: "şemsiye", syllables: ["şem", "si", "ye"], scrambled: ["ye", "şem", "si"], emoji: "☂️" },
+            { word: "por-ta-kal", clean: "portakal", syllables: ["por", "ta", "kal"], scrambled: ["kal", "por", "ta"], emoji: "🍊" }
+        ];
+
+        // MODÜL 3: Kelime Sonu Eklerini Kurtar!
+        const module3Items = [
+            {
+                before: "Ben her sabah",
+                after: "gidiyorum.",
+                correct: "okula",
+                options: ["okula", "okul", "okulda"],
+                full: "Ben her sabah okula gidiyorum.",
+                emoji: "🏫",
+                hint: "Nereye gidiyorum? Kelimenin sonundaki '-a' sesini düşürmeyelim!"
+            },
+            {
+                before: "Annem bana güzel bir masal",
+                after: ".",
+                correct: "okuyor",
+                options: ["okuyor", "okuyo", "okumak"],
+                full: "Annem bana güzel bir masal okuyor.",
+                emoji: "📖",
+                hint: "Kelime sonundaki '-r' sesini dikkatle dinle!"
+            },
+            {
+                before: "Kardeşimle parkta oyun",
+                after: ".",
+                correct: "oynuyoruz",
+                options: ["oynuyoruz", "oynuyoz", "oynadı"],
+                full: "Kardeşimle parkta oyun oynuyoruz.",
+                emoji: "🛝",
+                hint: "Biz oynuyoruz! Sonundaki '-ruz' ekini unutmayalım."
+            },
+            {
+                before: "Defterime kalemle yazı",
+                after: ".",
+                correct: "yazıyorum",
+                options: ["yazıyorum", "yazıyom", "yazdı"],
+                full: "Defterime kalemle yazı yazıyorum.",
+                emoji: "✍️",
+                hint: "Ben yazıyorum! Sonundaki '-rum' sesine dikkat et."
+            },
+            {
+                before: "Minik kedi tabaktaki sütü",
+                after: ".",
+                correct: "içiyor",
+                options: ["içiyor", "içiyo", "içti"],
+                full: "Minik kedi tabaktaki sütü içiyor.",
+                emoji: "🐱",
+                hint: "Şu an içiyor! Sonundaki '-r' harfini kurtaralım."
+            }
+        ];
+
+        // MODÜL 4: Bitişik Kelimeleri Ayır (Kelime Arası Boşluk)
+        const module4Items = [
+            {
+                mashed: "Bugünokulaerkengittim.",
+                spoken: "Bugün okula erken gittim.",
+                // Bugün(0..4) okula(5..9) erken(10..14) gittim.(15..21)
+                breaks: [4, 9, 14]
+            },
+            {
+                mashed: "Kırmızıkalemimimasadaunuttum.",
+                spoken: "Kırmızı kalemimi masada unuttum.",
+                // Kırmızı(0..6) kalemimi(7..14) masada(15..20) unuttum.(21..29)
+                breaks: [6, 14, 20]
+            },
+            {
+                mashed: "Sınıftaarkadaşlarımlakitapokuduk.",
+                spoken: "Sınıfta arkadaşlarımla kitap okuduk.",
+                // Sınıfta(0..6) arkadaşlarımla(7..20) kitap(21..25) okuduk.(26..32)
+                breaks: [6, 20, 25]
+            },
+            {
+                mashed: "Bahçedekiçiçekleresuverdik.",
+                spoken: "Bahçedeki çiçeklere su verdik.",
+                // Bahçedeki(0..8) çiçeklere(9..17) su(18..19) verdik.(20..26)
+                breaks: [8, 17, 19]
+            }
+        ];
+
+        // MODÜL 5: Kelime Birleştirerek Cümle Kurma
+        const module5Items = [
+            {
+                words: ["Ayşe", "renkli", "resimler", "çiziyor"],
+                scrambled: ["resimler", "Ayşe", "çiziyor", "renkli"],
+                full: "Ayşe renkli resimler çiziyor.",
+                emoji: "🎨"
+            },
+            {
+                words: ["Sabah", "erkenden", "kahvaltı", "yaptım"],
+                scrambled: ["kahvaltı", "yaptım", "Sabah", "erkenden"],
+                full: "Sabah erkenden kahvaltı yaptım.",
+                emoji: "🍳"
+            },
+            {
+                words: ["Küçük", "köpek", "bahçede", "koşuyor"],
+                scrambled: ["bahçede", "koşuyor", "Küçük", "köpek"],
+                full: "Küçük köpek bahçede koşuyor.",
+                emoji: "🐶"
+            },
+            {
+                words: ["Öğretmenimiz", "bize", "yeni", "masal", "anlattı"],
+                scrambled: ["yeni", "anlattı", "Öğretmenimiz", "masal", "bize"],
+                full: "Öğretmenimiz bize yeni masal anlattı.",
+                emoji: "👩‍🏫"
+            }
+        ];
+
+        // MODÜL 6: Örnek Cümleyi İncele ve Satır Çizgisine Yaz
+        const module6Items = [
+            {
+                words: ["Ayşe", "her", "gün", "kitap", "okur."],
+                colors: ["text-teal-700", "text-indigo-700", "text-amber-700", "text-emerald-700", "text-rose-700"],
+                full: "Ayşe her gün kitap okur.",
+                note: "Büyük 'A' harfine, kelimeler arasındaki 1 parmak boşluğa ve sondaki noktaya (.) dikkat et!"
+            },
+            {
+                words: ["Mavi", "kuş", "yeşil", "dala", "kondu."],
+                colors: ["text-sky-700", "text-amber-700", "text-emerald-700", "text-purple-700", "text-rose-700"],
+                full: "Mavi kuş yeşil dala kondu.",
+                note: "Harfleri kırmızı taban çizgisine oturtarak ve kelimeleri birbirine yapıştırmadan yazalım!"
+            },
+            {
+                words: ["Ben", "güzel", "yazı", "yazmayı", "seviyorum."],
+                colors: ["text-teal-700", "text-pink-700", "text-indigo-700", "text-amber-700", "text-rose-700"],
+                full: "Ben güzel yazı yazmayı seviyorum.",
+                note: "Kelime sonundaki '-rum' ekini ve cümle sonundaki noktayı eksiksiz yazalım!"
+            }
+        ];
+
+        /* ==========================================================================
+           4. NAVİGASYON VE SEKME YÖNETİMİ
+           ========================================================================== */
+        const moduleDescriptions = {
+            1: "Modül 1 / 6: Boşluğa Harf Koyma (b / d / p Ses-Harf Dedektifi)",
+            2: "Modül 2 / 6: Hece Birleştirme Atölyesi (2 ve 3 Heceli Sözcükler)",
+            3: "Modül 3 / 6: Kelime Sonu Eklerini Kurtar!",
+            4: "Modül 4 / 6: Bitişik Kelimeleri Ayır (Kelime Arası Boşluk)",
+            5: "Modül 5 / 6: Kelime Birleştirerek Cümle Kurma",
+            6: "Modül 6 / 6: Örnek Cümleyi İncele ve Satır Çizgisine Yaz"
+        };
+
+        function switchModule(modNum) {
+            appState.module = modNum;
+            appState.qIndex = 0;
+            appState.stageCompletedView = false;
+            renderCurrentModule();
+        }
+
+        function updateTabsUI() {
+            document.getElementById('module-desc').innerText = moduleDescriptions[appState.module];
+            for (let i = 1; i <= 6; i++) {
+                const tab = document.getElementById(`tab-${i}`);
+                if (i === appState.module) {
+                    tab.className = "tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 bg-teal-600 text-white border-teal-700 shadow-md transition text-center";
+                } else {
+                    tab.className = "tab-btn flex-1 min-w-[115px] py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm border-2 bg-slate-50 hover:bg-teal-50 text-slate-700 border-slate-200 transition text-center";
+                }
+            }
+        }
+
+        function renderCurrentModule() {
+            updateTabsUI();
+            const container = document.getElementById('stage-container');
+
+            if (appState.stageCompletedView) {
+                renderStageCelebration(container);
+                return;
+            }
+
+            switch (appState.module) {
+                case 1: renderModule1(container); break;
+                case 2: renderModule2(container); break;
+                case 3: renderModule3(container); break;
+                case 4: renderModule4(container); break;
+                case 5: renderModule5(container); break;
+                case 6: renderModule6(container); break;
+            }
+        }
+
+        // Her Aşama Sonu Kutlama Ekranı
+        function renderStageCelebration(container) {
+            const isFinal = appState.module === 6;
+            playSuccessChime(true);
+            launchConfetti(120);
+            speakTurkish(isFinal 
+                ? `Tebrikler Ayşe! Bütün atölyeyi tamamladın ve toplam ${appState.stars} yıldız topladın! Sen harika bir öğrencisin!`
+                : `Harikasın Ayşe! ${appState.module}. aşamayı başarıyla tamamladın! Sıradaki maceraya hazır mısın?`, 0.9);
+
+            container.innerHTML = `
+                <div class="text-center py-6 sm:py-10 flex flex-col items-center justify-center my-auto animate-pop">
+                    <div class="text-7xl sm:text-8xl mb-4">${isFinal ? '🏆👑🎉' : '🌟🥳🎈'}</div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-teal-800 mb-3">
+                        ${isFinal ? "Muhteşemsin Ayşe! Tüm Atölye Tamamlandı!" : `${appState.module}. Aşama Başarıyla Tamamlandı!`}
+                    </h2>
+                    <p class="text-lg sm:text-xl font-bold text-slate-600 max-w-xl mb-6">
+                        ${isFinal 
+                            ? "Sesleri ayırt ettin, heceleri birleştirdin, ekleri kurtardın, boşlukları koydun ve satır çizgisine harika yazdın!" 
+                            : "Çok dikkatli ve özenli çalıştın. Bir yıldız yağmurunu daha hak ettin!"}
+                    </p>
+
+                    <div class="bg-amber-100 border-4 border-amber-400 rounded-3xl px-8 py-4 mb-8 flex items-center gap-4 shadow">
+                        <span class="text-4xl">⭐</span>
+                        <div class="text-left">
+                            <div class="text-xs font-bold uppercase text-amber-800">Toplam Yıldız Puanın</div>
+                            <div class="text-3xl font-bold text-amber-900">${appState.stars} Yıldız</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button onclick="switchModule(${appState.module})" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-4 rounded-2xl text-lg transition">
+                            Bu Aşamayı Tekrar Et ↺
+                        </button>
+                        ${!isFinal ? `
+                            <button onclick="switchModule(${appState.module + 1})" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-8 py-4 rounded-2xl text-xl shadow-lg transition transform hover:scale-105">
+                                ${appState.module + 1}. Aşamaya Geç ➔
+                            </button>
+                        ` : `
+                            <button onclick="restartWholeWorkshop()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-4 rounded-2xl text-xl shadow-lg transition transform hover:scale-105">
+                                En Baştan Oyna 🔄
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function restartWholeWorkshop() {
+            appState.stars = 0;
+            document.getElementById('star-counter').innerText = "0";
+            switchModule(1);
+        }
+
+        /* ==========================================================================
+           MODÜL 1: BOŞLUĞA HARF KOYMA (b/d ve p/b SES-HARF DEDEKTİFİ)
+           ========================================================================== */
+        function renderModule1(container) {
+            const item = module1Items[appState.qIndex];
+            appState.m1Filled = new Array(item.missing.length).fill(null);
+            appState.m1Solved = false;
+
+            // Kelime şablonunu oluştur: parts[0] + [slot0] + parts[1] + [slot1] + ...
+            let wordSlotsHtml = '';
+            for (let i = 0; i < item.parts.length; i++) {
+                if (item.parts[i]) {
+                    wordSlotsHtml += `<span class="text-slate-800">${item.parts[i]}</span>`;
+                }
+                if (i < item.missing.length) {
+                    wordSlotsHtml += `
+                        <button onclick="clearM1Slot(${i})" id="m1-slot-${i}" title="Değiştirmek için dokun"
+                            class="inline-flex items-center justify-center w-14 h-16 sm:w-16 sm:h-20 mx-1 rounded-2xl border-4 border-dashed border-teal-500 bg-white text-teal-700 text-4xl sm:text-5xl font-bold shadow-sm transition">
+                            ?
+                        </button>
+                    `;
+                }
+            }
+
+            container.innerHTML = `
+                <div>
+                    <!-- Yönerge ve Sesli Dinleme -->
+                    <div class="bg-teal-50 border-l-8 border-teal-500 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-teal-700">Soru ${appState.qIndex + 1} / ${module1Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Kelimeyi dinle ve boşluklara doğru harfleri yerleştir!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.word}', 0.72)" class="btn-pulse flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Kelimeyi Dinle
+                        </button>
+                    </div>
+
+                    <!-- Görsel İpucu ve Boşluklu Kelime -->
+                    <div class="flex flex-col items-center my-4">
+                        <div class="text-6xl sm:text-7xl mb-2">${item.emoji}</div>
+                        <p class="text-sm sm:text-base font-bold text-slate-600 bg-amber-50 px-4 py-1.5 rounded-full border border-amber-200 mb-5">
+                            İpucu: ${item.clue}
+                        </p>
+
+                        <div class="bg-[#FDFBF7] border-4 border-teal-200 rounded-3xl px-6 sm:px-10 py-6 text-4xl sm:text-6xl font-bold tracking-wider flex items-center justify-center flex-wrap shadow-inner">
+                            ${wordSlotsHtml}
+                        </div>
+                    </div>
+
+                    <!-- Harf Seçenek Butonları -->
+                    <div class="flex justify-center gap-4 sm:gap-6 my-6">
+                        ${item.choices.map(ch => `
+                            <button onclick="pickM1Letter('${ch}')" class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white hover:bg-teal-50 border-4 border-slate-300 hover:border-teal-500 text-4xl sm:text-5xl font-bold text-slate-800 shadow-md transition transform hover:-translate-y-1 active:scale-95">
+                                ${ch}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <!-- Dönüt Kartı -->
+                    <div id="feedback-card" class="min-h-[75px] flex items-center justify-center"></div>
+                </div>
+
+                <!-- Alt Kontrol Butonları -->
+                <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-slate-100">
+                    <button onclick="renderCurrentModule()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-5 py-3 rounded-2xl border-2 border-amber-300 transition">
+                        Temizle ↺
+                    </button>
+                    <button id="m1-next-btn" onclick="nextM1()" disabled class="bg-slate-200 text-slate-400 font-bold px-7 py-3.5 rounded-2xl text-lg cursor-not-allowed transition">
+                        Sonraki Soru ➔
+                    </button>
+                </div>
+            `;
+            setTimeout(() => speakTurkish(item.word, 0.72), 350);
+        }
+
+        function clearM1Slot(slotIdx) {
+            if (appState.m1Solved) return;
+            appState.m1Filled[slotIdx] = null;
+            const slotEl = document.getElementById(`m1-slot-${slotIdx}`);
+            slotEl.innerText = "?";
+            slotEl.classList.remove('border-solid', 'bg-teal-50', 'border-rose-400', 'text-rose-600');
+            slotEl.classList.add('border-dashed', 'bg-white', 'border-teal-500', 'text-teal-700');
+        }
+
+        function pickM1Letter(letter) {
+            if (appState.m1Solved) return;
+            const item = module1Items[appState.qIndex];
+            const emptyIdx = appState.m1Filled.indexOf(null);
+            if (emptyIdx === -1) return;
+
+            appState.m1Filled[emptyIdx] = letter;
+            const slotEl = document.getElementById(`m1-slot-${emptyIdx}`);
+            slotEl.innerText = letter;
+            slotEl.classList.remove('border-dashed');
+            slotEl.classList.add('border-solid', 'bg-teal-50', 'animate-pop');
+
+            // Tüm boşluklar dolduysa kontrol et
+            if (!appState.m1Filled.includes(null)) {
+                const isAllCorrect = appState.m1Filled.every((val, idx) => val === item.missing[idx]);
+                if (isAllCorrect) {
+                    appState.m1Solved = true;
+                    item.missing.forEach((_, idx) => {
+                        const s = document.getElementById(`m1-slot-${idx}`);
+                        s.className = "inline-flex items-center justify-center w-14 h-16 sm:w-16 sm:h-20 mx-1 rounded-2xl border-4 border-solid border-emerald-500 bg-emerald-100 text-emerald-800 text-4xl sm:text-5xl font-bold shadow-sm";
+                    });
+                    speakTurkish(`Aferin Ayşe! ${item.word}`, 0.9);
+                    celebrateSuccess(`"${item.word.toUpperCase()}" kelimesinin bütün harflerini doğru buldun!`, 2, false);
+
+                    const nextBtn = document.getElementById('m1-next-btn');
+                    nextBtn.disabled = false;
+                    nextBtn.className = "bg-teal-600 hover:bg-teal-700 text-white font-bold px-7 py-3.5 rounded-2xl text-lg shadow-md cursor-pointer transition active:scale-95";
+                } else {
+                    item.missing.forEach((_, idx) => {
+                        const s = document.getElementById(`m1-slot-${idx}`);
+                        if (appState.m1Filled[idx] !== item.missing[idx]) {
+                            s.classList.add('border-rose-400', 'text-rose-600');
+                        }
+                    });
+                    speakTurkish(`Tekrar dinleyelim: ${item.word}`, 0.72);
+                    showEncouragingHint("Harflerin yönüne ve sesine tekrar bakalım! Yanlış harfin üzerine dokunup değiştirebilirsin.");
+                }
+            }
+        }
+
+        function nextM1() {
+            if (appState.qIndex < module1Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        /* ==========================================================================
+           MODÜL 2: HECE BİRLEŞTİRME ATÖLYESİ (2 VE 3 HECELİ SÖZCÜKLER)
+           ========================================================================== */
+        function renderModule2(container) {
+            const item = module2Items[appState.qIndex];
+            appState.m2Selected = [];
+            appState.m2Solved = false;
+
+            container.innerHTML = `
+                <div>
+                    <div class="bg-indigo-50 border-l-8 border-indigo-500 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-indigo-700">Kelime ${appState.qIndex + 1} / ${module2Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Kelimeyi dinle ve heceleri doğru sırayla birleştir!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.clean}', 0.72)" class="btn-pulse flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Kelimeyi Dinle
+                        </button>
+                    </div>
+
+                    <div class="text-center text-6xl sm:text-7xl my-3">${item.emoji}</div>
+
+                    <!-- Hedef Hece Slotları -->
+                    <div class="bg-[#FDFBF7] border-4 border-dashed border-indigo-300 rounded-3xl p-5 my-4 flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+                        ${item.syllables.map((_, i) => `
+                            <div id="m2-target-${i}" class="min-w-[90px] sm:min-w-[115px] h-16 sm:h-20 bg-white border-b-4 border-indigo-500 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-bold text-indigo-800 shadow-sm">
+                                ?
+                            </div>
+                            ${i < item.syllables.length - 1 ? '<span class="text-3xl font-bold text-slate-400">-</span>' : ''}
+                        `).join('')}
+                    </div>
+
+                    <!-- Karışık Hece Kartları -->
+                    <div class="flex justify-center gap-3 sm:gap-5 my-6 flex-wrap">
+                        ${item.scrambled.map((syl, idx) => `
+                            <button id="m2-card-${idx}" onclick="pickM2Syllable('${syl}', ${idx})" class="bg-amber-100 hover:bg-amber-200 border-4 border-amber-400 text-slate-800 font-bold text-2xl sm:text-3xl px-7 py-4 rounded-2xl shadow-md transition transform hover:-translate-y-1 active:scale-95">
+                                ${syl}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="feedback-card" class="min-h-[75px] flex items-center justify-center"></div>
+                </div>
+
+                <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-slate-100">
+                    <div class="flex gap-2">
+                        <button onclick="undoM2Last()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-3 rounded-2xl border-2 border-slate-300 transition">
+                            Geri Al ⌫
+                        </button>
+                        <button onclick="renderCurrentModule()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-4 py-3 rounded-2xl border-2 border-amber-300 transition">
+                            Temizle ↺
+                        </button>
+                    </div>
+                    <button id="m2-next-btn" onclick="nextM2()" disabled class="bg-slate-200 text-slate-400 font-bold px-7 py-3.5 rounded-2xl text-lg cursor-not-allowed transition">
+                        Sonraki Kelime ➔
+                    </button>
+                </div>
+            `;
+            setTimeout(() => speakTurkish(item.clean, 0.72), 350);
+        }
+
+        function pickM2Syllable(syl, cardIdx) {
+            if (appState.m2Solved) return;
+            const item = module2Items[appState.qIndex];
+            if (appState.m2Selected.length >= item.syllables.length) return;
+
+            const slotIdx = appState.m2Selected.length;
+            appState.m2Selected.push({ syl, cardIdx });
+
+            const slotEl = document.getElementById(`m2-target-${slotIdx}`);
+            slotEl.innerText = syl;
+            slotEl.classList.add('animate-pop', 'bg-indigo-50');
+
+            const cardEl = document.getElementById(`m2-card-${cardIdx}`);
+            cardEl.disabled = true;
+            cardEl.classList.add('opacity-35', 'cursor-not-allowed');
+
+            if (appState.m2Selected.length === item.syllables.length) {
+                const combined = appState.m2Selected.map(x => x.syl).join('');
+                if (combined === item.clean) {
+                    appState.m2Solved = true;
+                    item.syllables.forEach((_, i) => {
+                        const t = document.getElementById(`m2-target-${i}`);
+                        t.className = "min-w-[90px] sm:min-w-[115px] h-16 sm:h-20 bg-emerald-100 border-b-4 border-emerald-600 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-bold text-emerald-800 shadow-sm";
+                    });
+                    speakTurkish(`Harika! ${item.clean}`, 0.9);
+                    celebrateSuccess(`"${item.word}" hecelerini eksiksiz birleştirdin!`, 1, false);
+
+                    const nextBtn = document.getElementById('m2-next-btn');
+                    nextBtn.disabled = false;
+                    nextBtn.className = "bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-7 py-3.5 rounded-2xl text-lg shadow-md cursor-pointer transition active:scale-95";
+                } else {
+                    speakTurkish(`Tekrar dinleyelim: ${item.clean}`, 0.72);
+                    showEncouragingHint("Hecelerin sırası biraz karıştı. 'Geri Al' veya 'Temizle' butonuna dokunup baştaki heceyi tekrar dinle!");
+                }
+            }
+        }
+
+        function undoM2Last() {
+            if (appState.m2Solved || appState.m2Selected.length === 0) return;
+            const last = appState.m2Selected.pop();
+            const slotIdx = appState.m2Selected.length;
+
+            const slotEl = document.getElementById(`m2-target-${slotIdx}`);
+            slotEl.innerText = "?";
+            slotEl.classList.remove('bg-indigo-50');
+
+            const cardEl = document.getElementById(`m2-card-${last.cardIdx}`);
+            cardEl.disabled = false;
+            cardEl.classList.remove('opacity-35', 'cursor-not-allowed');
+            document.getElementById('feedback-card').innerHTML = '';
+        }
+
+        function nextM2() {
+            if (appState.qIndex < module2Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        /* ==========================================================================
+           MODÜL 3: KELİME SONU EKLERİNİ KURTAR!
+           ========================================================================== */
+        function renderModule3(container) {
+            const item = module3Items[appState.qIndex];
+            appState.m3Solved = false;
+
+            container.innerHTML = `
+                <div>
+                    <div class="bg-emerald-50 border-l-8 border-emerald-500 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-emerald-700">Cümle ${appState.qIndex + 1} / ${module3Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Cümleyi dinle ve sonundaki eki düşmemiş doğru kelimeyi seç!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.full}', 0.8)" class="btn-pulse flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Cümleyi Dinle
+                        </button>
+                    </div>
+
+                    <div class="text-center text-6xl my-3">${item.emoji}</div>
+
+                    <!-- Boşluklu Cümle -->
+                    <div class="bg-[#FDFBF7] border-4 border-emerald-200 rounded-3xl p-6 my-5 text-center text-2xl sm:text-3xl font-bold text-slate-800 leading-relaxed shadow-inner">
+                        <span>${item.before}</span>
+                        <span id="m3-slot" class="inline-block min-w-[130px] px-3 py-1 mx-1 border-b-4 border-dashed border-rose-500 bg-rose-50 text-rose-600 rounded-xl">
+                            ?
+                        </span>
+                        <span>${item.after}</span>
+                    </div>
+
+                    <!-- Kelime Seçenekleri -->
+                    <div class="flex justify-center gap-3 sm:gap-5 flex-wrap my-6">
+                        ${item.options.map(opt => `
+                            <button onclick="checkM3Choice('${opt}')" class="bg-white hover:bg-emerald-50 border-4 border-slate-300 hover:border-emerald-500 text-slate-800 font-bold text-xl sm:text-2xl px-6 py-4 rounded-2xl shadow-md transition transform hover:-translate-y-1 active:scale-95">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="feedback-card" class="min-h-[75px] flex items-center justify-center"></div>
+                </div>
+
+                <div class="flex justify-end mt-4 pt-4 border-t-2 border-slate-100">
+                    <button id="m3-next-btn" onclick="nextM3()" disabled class="bg-slate-200 text-slate-400 font-bold px-7 py-3.5 rounded-2xl text-lg cursor-not-allowed transition">
+                        Sonraki Cümle ➔
+                    </button>
+                </div>
+            `;
+            setTimeout(() => speakTurkish(item.full, 0.8), 350);
+        }
+
+        function checkM3Choice(choice) {
+            if (appState.m3Solved) return;
+            const item = module3Items[appState.qIndex];
+            const slot = document.getElementById('m3-slot');
+            slot.innerText = choice;
+
+            if (choice === item.correct) {
+                appState.m3Solved = true;
+                slot.className = "inline-block px-3 py-1 mx-1 border-b-4 border-solid border-emerald-600 bg-emerald-100 text-emerald-800 rounded-xl animate-pop";
+                speakTurkish(item.full, 0.9);
+                celebrateSuccess(`Kelime sonu ekini hiç düşürmeden doğru seçtin: "${item.full}"`, 2, false);
+
+                const nextBtn = document.getElementById('m3-next-btn');
+                nextBtn.disabled = false;
+                nextBtn.className = "bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-3.5 rounded-2xl text-lg shadow-md cursor-pointer transition active:scale-95";
+            } else {
+                slot.classList.add('animate-pop');
+                speakTurkish("Tekrar dinleyelim: " + item.full, 0.75);
+                showEncouragingHint(item.hint);
+            }
+        }
+
+        function nextM3() {
+            if (appState.qIndex < module3Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        /* ==========================================================================
+           MODÜL 4: BİTİŞİK KELİMELERİ AYIR (KELİME ARASI BOŞLUK)
+           ========================================================================== */
+        function renderModule4(container) {
+            const item = module4Items[appState.qIndex];
+            appState.m4Slices = new Set();
+            appState.m4Solved = false;
+
+            const chars = item.mashed.split('');
+            let charsHtml = '';
+            chars.forEach((ch, idx) => {
+                charsHtml += `<span class="text-2xl sm:text-4xl font-bold text-slate-800">${ch}</span>`;
+                if (idx < chars.length - 1) {
+                    charsHtml += `
+                        <span id="m4-gap-${idx}" onclick="toggleM4Gap(${idx})" title="Boşluk bırakmak için dokun" class="char-gap">
+                            <span class="text-xs text-amber-600 opacity-70">✂️</span>
+                        </span>
+                    `;
+                }
+            });
+
+            container.innerHTML = `
+                <div>
+                    <div class="bg-amber-50 border-l-8 border-amber-500 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-amber-800">Görev ${appState.qIndex + 1} / ${module4Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Bitişik yazılmış kelimelerin arasına dokunarak boşluk bırak!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.spoken}', 0.8)" class="btn-pulse flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Cümleyi Dinle
+                        </button>
+                    </div>
+
+                    <div class="text-center mb-2">
+                        <span class="inline-block bg-amber-100 text-amber-900 font-bold text-sm px-4 py-1.5 rounded-full border border-amber-300">
+                            Bu cümlede tam <strong>${item.breaks.length}</strong> tane kelime boşluğu var! (Makaslara dokun ✂️)
+                        </span>
+                    </div>
+
+                    <!-- Bitişik Cümle Alanı -->
+                    <div class="bg-[#FDFBF7] border-4 border-amber-300 rounded-3xl p-5 sm:p-8 my-5 flex flex-wrap items-center justify-center leading-loose shadow-inner">
+                        ${charsHtml}
+                    </div>
+
+                    <div id="feedback-card" class="min-h-[75px] flex items-center justify-center"></div>
+                </div>
+
+                <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-slate-100 flex-wrap gap-2">
+                    <button onclick="renderCurrentModule()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-3 rounded-2xl transition">
+                        Sıfırla ↺
+                    </button>
+                    <div class="flex gap-3">
+                        <button onclick="checkM4Spaces()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-3.5 rounded-2xl text-lg shadow-md transition active:scale-95">
+                            Boşlukları Kontrol Et ✓
+                        </button>
+                        <button id="m4-next-btn" onclick="nextM4()" disabled class="bg-slate-200 text-slate-400 font-bold px-6 py-3.5 rounded-2xl text-lg cursor-not-allowed transition">
+                            İleri ➔
+                        </button>
+                    </div>
+                </div>
+            `;
+            setTimeout(() => speakTurkish(item.spoken, 0.8), 350);
+        }
+
+        function toggleM4Gap(idx) {
+            if (appState.m4Solved) return;
+            const gapEl = document.getElementById(`m4-gap-${idx}`);
+            if (appState.m4Slices.has(idx)) {
+                appState.m4Slices.delete(idx);
+                gapEl.classList.remove('active-space');
+                gapEl.innerHTML = `<span class="text-xs text-amber-600 opacity-70">✂️</span>`;
+            } else {
+                appState.m4Slices.add(idx);
+                gapEl.classList.add('active-space', 'animate-pop');
+                gapEl.innerHTML = `<span class="text-sm font-bold text-emerald-700">␣</span>`;
+            }
+        }
+
+        function checkM4Spaces() {
+            if (appState.m4Solved) return;
+            const item = module4Items[appState.qIndex];
+            const expected = new Set(item.breaks);
+
+            let isPerfect = expected.size === appState.m4Slices.size;
+            if (isPerfect) {
+                for (let b of expected) {
+                    if (!appState.m4Slices.has(b)) {
+                        isPerfect = false;
+                        break;
+                    }
+                }
+            }
+
+            if (isPerfect) {
+                appState.m4Solved = true;
+                speakTurkish(`Mükemmel! ${item.spoken}`, 0.9);
+                celebrateSuccess(`Kelimeler arasına uygun boşlukları tam yerinden bıraktın: "${item.spoken}"`, 2, false);
+
+                const nextBtn = document.getElementById('m4-next-btn');
+                nextBtn.disabled = false;
+                nextBtn.className = "bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-3.5 rounded-2xl text-lg shadow-md cursor-pointer transition active:scale-95";
+            } else {
+                showEncouragingHint(`Şu an ${appState.m4Slices.size} boşluk bıraktın. Her kelimenin bittiği yeri dikkatlice okuyup tekrar kontrol et!`);
+            }
+        }
+
+        function nextM4() {
+            if (appState.qIndex < module4Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        /* ==========================================================================
+           MODÜL 5: KELİME BİRLEŞTİREREK CÜMLE KURMA (BÜYÜK HARF + NOKTA)
+           ========================================================================== */
+        function renderModule5(container) {
+            const item = module5Items[appState.qIndex];
+            appState.m5SelectedWords = [];
+            appState.m5PeriodAdded = false;
+            appState.m5Solved = false;
+
+            container.innerHTML = `
+                <div>
+                    <div class="bg-sky-50 border-l-8 border-sky-500 rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-sky-700">Cümle ${appState.qIndex + 1} / ${module5Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Kelimeleri doğru sırayla seç, büyük harfi kontrol et ve sonuna nokta (.) koy!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.full}', 0.8)" class="btn-pulse flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Cümleyi Dinle
+                        </button>
+                    </div>
+
+                    <div class="text-center text-5xl my-2">${item.emoji}</div>
+
+                    <!-- Oluşturulan Cümle Kutusu -->
+                    <div id="m5-board" class="min-h-[90px] bg-[#FDFBF7] border-4 border-sky-200 rounded-3xl p-4 my-4 flex flex-wrap items-center justify-center gap-3 text-2xl sm:text-3xl font-bold text-slate-800 shadow-inner">
+                        <span class="text-slate-400 text-lg">Aşağıdaki kelime kartlarına sırayla dokun...</span>
+                    </div>
+
+                    <!-- Karışık Kelime Kartları + Nokta Kartı -->
+                    <div class="flex flex-wrap justify-center gap-3 my-5">
+                        ${item.scrambled.map((w, idx) => `
+                            <button id="m5-word-${idx}" onclick="pickM5Word('${w}', ${idx})" class="bg-white hover:bg-sky-50 border-4 border-slate-300 hover:border-sky-500 text-slate-800 font-bold text-xl sm:text-2xl px-5 py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-1 active:scale-95">
+                                ${w}
+                            </button>
+                        `).join('')}
+                        <button id="m5-period-btn" onclick="pickM5Period()" title="Cümle sonu noktası" class="bg-rose-100 hover:bg-rose-200 border-4 border-rose-400 text-rose-700 font-bold text-3xl px-6 py-3 rounded-2xl shadow-md transition transform hover:-translate-y-1 active:scale-95">
+                            .
+                        </button>
+                    </div>
+
+                    <div id="feedback-card" class="min-h-[75px] flex items-center justify-center"></div>
+                </div>
+
+                <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-slate-100">
+                    <div class="flex gap-2">
+                        <button onclick="undoM5Last()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-3 rounded-2xl border-2 border-slate-300 transition">
+                            Geri Al ⌫
+                        </button>
+                        <button onclick="renderCurrentModule()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-4 py-3 rounded-2xl border-2 border-amber-300 transition">
+                            Temizle ↺
+                        </button>
+                    </div>
+                    <button id="m5-next-btn" onclick="nextM5()" disabled class="bg-slate-200 text-slate-400 font-bold px-7 py-3.5 rounded-2xl text-lg cursor-not-allowed transition">
+                        Sonraki Cümle ➔
+                    </button>
+                </div>
+            `;
+            setTimeout(() => speakTurkish(item.full, 0.8), 350);
+        }
+
+        function updateM5Board() {
+            const board = document.getElementById('m5-board');
+            if (appState.m5SelectedWords.length === 0 && !appState.m5PeriodAdded) {
+                board.innerHTML = `<span class="text-slate-400 text-lg">Aşağıdaki kelime kartlarına sırayla dokun...</span>`;
+                return;
+            }
+
+            let html = appState.m5SelectedWords.map((obj, idx) => {
+                const w = obj.word;
+                if (idx === 0) {
+                    const isUpper = w[0] === w[0].toLocaleUpperCase('tr-TR');
+                    const badgeColor = isUpper ? "text-emerald-600 underline" : "text-rose-600 underline";
+                    return `<span class="bg-sky-100 border-2 border-sky-400 px-3.5 py-1.5 rounded-2xl animate-pop"><span class="${badgeColor}">${w[0]}</span>${w.slice(1)}</span>`;
+                }
+                return `<span class="bg-sky-100 border-2 border-sky-400 px-3.5 py-1.5 rounded-2xl animate-pop">${w}</span>`;
+            }).join('');
+
+            if (appState.m5PeriodAdded) {
+                html += `<span class="bg-rose-100 border-2 border-rose-400 text-rose-700 px-3 py-1 rounded-2xl text-3xl font-bold animate-pop">.</span>`;
+            }
+            board.innerHTML = html;
+        }
+
+        function pickM5Word(word, btnIdx) {
+            if (appState.m5Solved) return;
+            const item = module5Items[appState.qIndex];
+            if (appState.m5SelectedWords.length >= item.words.length) return;
+
+            appState.m5SelectedWords.push({ word, btnIdx });
+            const btn = document.getElementById(`m5-word-${btnIdx}`);
+            btn.disabled = true;
+            btn.classList.add('opacity-35', 'cursor-not-allowed');
+            updateM5Board();
+        }
+
+        function pickM5Period() {
+            if (appState.m5Solved) return;
+            const item = module5Items[appState.qIndex];
+            if (appState.m5SelectedWords.length < item.words.length) {
+                showEncouragingHint("Önce cümlenin bütün kelimelerini sıralayalım, noktayı en sona koyacağız!");
+                return;
+            }
+            appState.m5PeriodAdded = true;
+            updateM5Board();
+            validateM5Sentence();
+        }
+
+        function undoM5Last() {
+            if (appState.m5Solved) return;
+            if (appState.m5PeriodAdded) {
+                appState.m5PeriodAdded = false;
+                updateM5Board();
+                return;
+            }
+            if (appState.m5SelectedWords.length > 0) {
+                const last = appState.m5SelectedWords.pop();
+                const btn = document.getElementById(`m5-word-${last.btnIdx}`);
+                btn.disabled = false;
+                btn.classList.remove('opacity-35', 'cursor-not-allowed');
+                updateM5Board();
+                document.getElementById('feedback-card').innerHTML = '';
+            }
+        }
+
+        function validateM5Sentence() {
+            const item = module5Items[appState.qIndex];
+            const isOrderRight = appState.m5SelectedWords.every((obj, idx) => obj.word === item.words[idx]);
+
+            if (isOrderRight && appState.m5PeriodAdded) {
+                appState.m5Solved = true;
+                speakTurkish(`Harika! ${item.full}`, 0.9);
+                celebrateSuccess(`Büyük harf, kelime boşlukları ve nokta tam yerinde: "${item.full}"`, 2, false);
+
+                const nextBtn = document.getElementById('m5-next-btn');
+                nextBtn.disabled = false;
+                              nextBtn.className = "bg-sky-600 hover:bg-sky-700 text-white font-bold px-7 py-3.5 rounded-2xl text-lg shadow-md cursor-pointer transition active:scale-95";
+            } else {
+                speakTurkish("Tekrar dinleyelim: " + item.full, 0.75);
+                showEncouragingHint("Kelimelerin sırası tam uymadı. 'Geri Al' tuşuna basarak sırayı tekrar kontrol et!");
+            }
+        }
+
+        function nextM5() {
+            if (appState.qIndex < module5Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        /* ==========================================================================
+           MODÜL 6: ÖRNEK CÜMLEYİ İNCELE VE SATIR ÇİZGİSİNE YAZ (DİSGRAFİ DEFTERİ)
+           ========================================================================== */
+        let drawCanvas = null;
+        let drawCtx = null;
+        let isDrawing = false;
+
+        function renderModule6(container) {
+            const item = module6Items[appState.qIndex];
+            appState.m6IsEraser = false;
+
+            const wordsBadges = item.words.map((w, i) => `
+                <span class="px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 shadow-sm text-2xl sm:text-3xl font-bold ${item.colors[i % item.colors.length]}">
+                    ${w}
+                </span>
+            `).join('');
+
+            container.innerHTML = `
+                <div>
+                    <div class="bg-rose-50 border-l-8 border-rose-500 rounded-2xl p-4 mb-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-rose-700">Yazma Çalışması ${appState.qIndex + 1} / ${module6Items.length}</span>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-800">Örnek cümleyi incele ve aşağıdaki defter satırına özenle yaz!</h2>
+                        </div>
+                        <button onclick="speakTurkish('${item.full}', 0.78)" class="btn-pulse flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-3.5 rounded-2xl shadow-md transition active:scale-95 shrink-0">
+                            <span class="text-2xl">🔊</span> Cümleyi Dinle
+                        </button>
+                    </div>
+
+                    <!-- Örnek Cümle Modeli -->
+                    <div class="notebook-guide border-4 border-teal-300 rounded-3xl p-4 sm:p-5 mb-3 shadow-inner">
+                        <div class="text-xs font-bold text-slate-500 mb-2">👀 ÖRNEK MODEL (Kelimeler arasındaki renk ve boşluklara dikkat et):</div>
+                        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 py-2">
+                            ${wordsBadges}
+                        </div>
+                    </div>
+
+                    <p class="text-center text-xs sm:text-sm font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-2xl py-2 px-4 mb-4">
+                        💡 ${item.note}
+                    </p>
+
+                    <!-- Kalem ve Silgi Araç Çubuğu -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-2.5 rounded-2xl mb-3 border border-slate-200">
+                        <div class="flex items-center gap-2">
+                            <button onclick="setM6Pen('#1E3A8A', false)" class="w-9 h-9 rounded-full bg-blue-900 border-2 border-white shadow" title="Lacivert Kalem"></button>
+                            <button onclick="setM6Pen('#0F766E', false)" class="w-9 h-9 rounded-full bg-teal-700 border-2 border-white shadow" title="Yeşil Kalem"></button>
+                            <button onclick="setM6Pen('#BE123C', false)" class="w-9 h-9 rounded-full bg-rose-700 border-2 border-white shadow" title="Kırmızı Kalem"></button>
+                            <button onclick="setM6Pen('#FFFFFF', true)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-200 border border-slate-300 font-bold text-sm text-slate-700">
+                                🧽 Silgi
+                            </button>
+                        </div>
+                        <button onclick="clearM6Canvas()" class="px-3.5 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition">
+                            Satırı Temizle ↺
+                        </button>
+                    </div>
+
+                    <!-- Çizim / Yazma Defteri Tuvali -->
+                    <div class="writing-canvas-bg border-4 border-slate-300 rounded-3xl overflow-hidden shadow-inner touch-none">
+                        <canvas id="writing-canvas" class="w-full h-48 sm:h-56 block cursor-crosshair"></canvas>
+                    </div>
+
+                    <div id="feedback-card" class="min-h-[65px] flex items-center justify-center mt-3"></div>
+                </div>
+
+                <div class="flex justify-end items-center gap-3 mt-4 pt-4 border-t-2 border-slate-100">
+                    <button onclick="completeM6Writing()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3.5 rounded-2xl text-lg shadow-md transition active:scale-95">
+                        Yazdım, Kontrol Et ⭐
+                    </button>
+                    <button id="m6-next-btn" onclick="nextM6()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-3.5 rounded-2xl text-lg shadow-md transition active:scale-95">
+                        ${appState.qIndex < module6Items.length - 1 ? 'Sonraki Satır ➔' : 'Atölyeyi Bitir 🏆'}
+                    </button>
+                </div>
+            `;
+
+            initM6Canvas();
+            setTimeout(() => speakTurkish(item.full, 0.78), 350);
+        }
+
+        function initM6Canvas() {
+            drawCanvas = document.getElementById('writing-canvas');
+            if (!drawCanvas) return;
+            const rect = drawCanvas.getBoundingClientRect();
+            drawCanvas.width = rect.width;
+            drawCanvas.height = rect.height;
+            drawCtx = drawCanvas.getContext('2d');
+            drawCtx.lineCap = 'round';
+            drawCtx.lineJoin = 'round';
+
+            const getPos = (e) => {
+                const r = drawCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - r.left, y: clientY - r.top };
+            };
+
+            const startDraw = (e) => {
+                isDrawing = true;
+                const pos = getPos(e);
+                drawCtx.beginPath();
+                drawCtx.moveTo(pos.x, pos.y);
+            };
+
+            const moveDraw = (e) => {
+                if (!isDrawing) return;
+                if (e.touches) e.preventDefault();
+                const pos = getPos(e);
+                drawCtx.globalCompositeOperation = appState.m6IsEraser ? 'destination-out' : 'source-over';
+                drawCtx.strokeStyle = appState.m6PenColor;
+                drawCtx.lineWidth = appState.m6IsEraser ? 22 : appState.m6PenWidth;
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+            };
+
+            const endDraw = () => {
+                isDrawing = false;
+            };
+
+            drawCanvas.addEventListener('mousedown', startDraw);
+            drawCanvas.addEventListener('mousemove', moveDraw);
+            window.addEventListener('mouseup', endDraw);
+
+            drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+            drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+            drawCanvas.addEventListener('touchend', endDraw);
+        }
+
+        function setM6Pen(color, isEraser) {
+            appState.m6PenColor = color;
+            appState.m6IsEraser = isEraser;
+        }
+
+        function clearM6Canvas() {
+            if (!drawCanvas || !drawCtx) return;
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        }
+
+        function completeM6Writing() {
+            const item = module6Items[appState.qIndex];
+            speakTurkish(`Harika yazdın Ayşe! ${item.full}`, 0.9);
+            celebrateSuccess("Satır çizgisine özenle yazdığın için 3 yıldız kazandın!", 3, false);
+        }
+
+        function nextM6() {
+            if (appState.qIndex < module6Items.length - 1) {
+                appState.qIndex++;
+                renderCurrentModule();
+            } else {
+                appState.stageCompletedView = true;
+                renderCurrentModule();
+            }
+        }
+
+        // Uygulamayı Başlat
+        renderCurrentModule();
+    </script>
+</body>
+</html>
